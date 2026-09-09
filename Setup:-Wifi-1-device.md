@@ -1,3 +1,7 @@
+As video:
+https://github.com/user-attachments/assets/f66b76f0-f5e3-46f9-afab-7dbc4dd4b7ca
+
+As images:
 Tap app icon to setup split screen  
 <img width="540" height="960" alt="Screenshot_20260909-215832_Trebuchet" src="https://github.com/user-attachments/assets/542169b3-2d49-4fba-a265-1a2f802c87b7" />
 
