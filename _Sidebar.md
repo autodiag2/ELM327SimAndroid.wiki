@@ -8,3 +8,6 @@
 
 **Guides**
 - [Custom responses logic](Custom-serial-script)
+
+**Developer**
+- [How it works](How-it-works)
