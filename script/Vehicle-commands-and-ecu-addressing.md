@@ -1,7 +1,3 @@
-[⌂ Home](Home) · [Custom serial scripts](Custom-serial-scripts)
-
-# Vehicle commands and ECU addressing
-
 Use vehicle-command blocks when a script implements diagnostic commands handled by a simulated vehicle ECU. These blocks operate at the vehicle-command level rather than matching the complete ELM327 serial exchange.
 
 ## Receive vehicle commands or raw Receive?
