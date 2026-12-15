@@ -1,5 +1,3 @@
-# Custom serial scripts
-
 Custom serial scripts let you define how the emulator responds to diagnostic requests. Use them when the built-in ECU models do not provide the commands or response behaviour required by a test.
 
 A script is a visual flow made of blocks. It can wait for an incoming command, match it, generate a response, update variables, wait, branch into several paths, and handle more than one ECU.
