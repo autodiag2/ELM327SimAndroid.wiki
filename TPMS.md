@@ -1,6 +1,6 @@
 Below are the tested app following different sensors simulated on elm emu:  
 🟢 ✓ : all wheels sensors supported  
-🟢 * : only one sensor per phone supported due to MAC address id by the app  
+🟢 * : tests have shown that when the phone with that app is paired group together sensors under the same id so before testing make sure to unpair both devices  
 🔴 ✗ : app does not support the sensors  
 
 <table>
