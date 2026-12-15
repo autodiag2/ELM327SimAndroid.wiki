@@ -14,8 +14,12 @@
 - [Wifi 2 device](wl-2-dev)
 - [Apps tested](Apps-tested)
 
-**Guides**
-- [Custom responses logic](Custom-serial-script)
+**Custom serial scripts** ![Advanced](https://img.shields.io/badge/-Advanced-0969DA)
+- [Introduction](Custom-serial-scripts)
+- [Editor and block reference](Custom-serial-script-editor)
+- [Vehicle commands and ECU addressing](Vehicle-commands-and-ecu-addressing)
+- [Custom signals, variables and expressions](Custom-signals-variables-and-expressions)
+- [Examples and JSON format](Custom-serial-script-examples)
 
 **Developer**
 - [How it works](How-it-works)
