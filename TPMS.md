@@ -2,6 +2,7 @@ Below are the tested app following different sensors simulated on elm emu:
 🟢 ✓ : all wheels sensors supported  
 🟢 * : tests have shown that when the phone with that app is paired group together sensors under the same id so before testing make sure to unpair both devices  
 🔴 ✗ : app does not support the sensors  
+🟡   : test did not succeed
 
 <table>
   <thead>
@@ -42,14 +43,14 @@ Below are the tested app following different sensors simulated on elm emu:
     <tr>
       <td><strong><a href="https://play.google.com/store/apps/details?id=com.davewickgames.neuma">Neuma</a></strong></td>
       <td>🟢 *</td>
-      <td>🔴 ✗</td>
+      <td>🟡</td>
       <td>🟢 *</td>
       <td>🟢 *</td>
       <td>🟢 *</td>
       <td>🟢 *</td>
       <td>🟢 *</td>
       <td>🟢 *</td>
-      <td>🔴 ✗</td>
+      <td>🟢 *</td>
       <td>🟢 *</td>
       <td>🟢 *</td>
       <td>🟢 *</td>
