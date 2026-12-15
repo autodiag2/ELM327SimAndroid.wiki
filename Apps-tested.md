@@ -34,7 +34,6 @@ The table below records compatibility observed with **ELM327 Emulator**. It desc
     </tr>
     <tr>
       <td>
-        <a href="https://github.com/Foadsf/OpenOBD/releases/latest"><img src="images/io.github.foadsf.openobd.png" width="48" height="48" alt="OpenOBD app icon"></a><br>
         <strong><a href="https://github.com/Foadsf/OpenOBD/releases/latest">OpenOBD</a></strong>
       </td>
       <td><code>io.github.foadsf.openobd</code></td>
