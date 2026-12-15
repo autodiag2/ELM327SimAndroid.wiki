@@ -21,6 +21,7 @@
 - [Custom signals, variables and expressions](Custom-signals-variables-and-expressions)
 - [Examples and JSON format](Custom-serial-script-examples)
 - [Visual example](Custom-serial-script)
+- [AI generated script](AI-generated-script)
 
 **Developer**
 - [How it works](How-it-works)
