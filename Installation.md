@@ -1,5 +1,3 @@
-# Installation
-
 ## Download the application
 
 The application is distributed through:
