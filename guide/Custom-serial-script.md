@@ -1,32 +1,10 @@
-Simple test setup using UI for example just offer standard OBD-II sim,
-for advanced users it is possible to implement your own logic.
+This feature allow you to implement custom logic eg while testing vehicle specific commands. By default the custom serial script is in overlay mode so you don't have to reimplement all the elm327 behaviour (ats, vehicle commands) only the part you want to be custom.
 
-<img width="270" height="480" alt="Screenshot_20261016-160315_ELM327_Emulator" src="https://github.com/user-attachments/assets/8cf572ed-f7bb-42a2-b501-704d2701784e" />
-<img width="270" height="480" alt="Screenshot_20261016-160247_ELM327_Emulator" src="https://github.com/user-attachments/assets/878beb24-873a-4355-9bca-b2cbc7496efa" />
-<img width="270" height="480" alt="Screenshot_20261016-160330_ELM327_Emulator" src="https://github.com/user-attachments/assets/f458d64f-1aea-4dfb-958d-f1f33aab34ea" />
+<img width="270" height="480" alt="screenshot" src="https://github.com/user-attachments/assets/b16f3af3-269b-481d-9904-19f188d83760" />
 
-By default the custom serial script is in overlay mode meaning you don't have to reimplement all the elm327 behaviour (ats, vehicle commands), managed responses back up. So you can just add specific commands that you want to handle.
+In that script we define custom logic for engine RPM retrieve through standard OBD II PID:
+ - There is a start block because of the loop the script need to known where execution actually began.
+ - Receive a vehicle command : this is a top level instruction based on elm327 internal state (eg ATCAF state, multi pid request) that continue execution when 010C vehicle command is received.
+ - Send a vehicle command : handle elm327 logic automatically (eg ATH, ATS, ATCAF states) and reply 410C1234
 
-# Blocks purpose
-
-## Recv
-receive data from scantool
-
-## Send
-send data to the scantool
-
-## And
-wait all input and step forward only if all path succeed
-
-## Or
-at least one path succeed
-
-## Xor
-only one path succeed
-
-## Not
-step forward if path failed (eg timeout, incorrect pattern match in recv block)
-
-## Container
-does nothing except visual cosmetic
-
+This is intentionally a minimalistic example you can go deeper with the [full reference](CUSTOM-SERIAL-SCRIPT-VCURRENT), non exhaustive things that you can do with: tweak send and receive addresses, define custom signals to receive over ELM327 for example [LEAF_12V_CURR](https://pelican.clutch.engineering/cars/nissan/leaf/parameters#g-battery). The [reference](CUSTOM-SERIAL-SCRIPT-VCURRENT) is designed to be AI readable so you can generate custom logic for arbitrary vehicle.
