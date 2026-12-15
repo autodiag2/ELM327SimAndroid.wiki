@@ -1,0 +1,1 @@
+Additionnally with the full version you can drive a virtual car shipped with OBD sensors each reaction of the car update signals eg. tire pressure, engine RPM so connecting a scantool give you access to the virtual car.
