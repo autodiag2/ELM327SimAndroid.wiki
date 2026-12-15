@@ -1,7 +1,3 @@
-[⌂ Home](Home) · [Custom serial scripts](Custom-serial-scripts)
-
-# Examples and JSON format
-
 This page gives small patterns that can be adapted into scripts. The examples describe block configuration and flow; they are not complete vehicle profiles.
 
 ## Example 1: a simple raw ELM exchange
