@@ -1,7 +1,3 @@
-[⌂ Home](Home) · [Custom serial scripts](Custom-serial-scripts)
-
-# Custom signals, variables and expressions
-
 Custom signals let a script change selected bits in a response payload according to a physical value such as rpm, speed, voltage or current. Variables and expressions let several blocks share state and calculate response values.
 
 ## Custom Signal block
