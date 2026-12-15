@@ -1,5 +1,3 @@
-[⌂ Home](Home)
-
 # Custom serial scripts
 
 Custom serial scripts let you define how the emulator responds to diagnostic requests. Use them when the built-in ECU models do not provide the commands or response behaviour required by a test.
@@ -54,7 +52,7 @@ The editor automatically saves a working draft on data changes and attempts to r
 
 The editor's action menu supports importing a JSON script from a file or clipboard, exporting to a file or clipboard, and sharing the script text. Importing is rejected while the script is running; stop the script before importing another one.
 
-Imported scripts must use the supported schema and version. See [Examples and JSON format](Custom-serial-script-examples) and the existing [JSON format reference](Custom-serial-script-VCurrent).
+Imported scripts must use the supported schema and version. See [Examples and JSON format](Custom-serial-script-examples).
 
 ## How to approach a new script
 
