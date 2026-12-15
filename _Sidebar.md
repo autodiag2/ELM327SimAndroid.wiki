@@ -1,5 +1,5 @@
 
-# <img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/logo/logo.png" alt="ELM327 Emulator Android" width="75" style="vertical-align: middle;"> Project Wiki
+# <img src="https://github.com/autodiag2/ELM327SimAndroid/blob/main/media/logo/logo.png" alt="ELM327 Emulator Android" width="75" valign="middle"> Project Wiki
 
 [Home](Home)
 
