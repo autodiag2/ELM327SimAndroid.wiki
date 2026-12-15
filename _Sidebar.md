@@ -20,6 +20,7 @@
 - [Vehicle commands and ECU addressing](Vehicle-commands-and-ecu-addressing)
 - [Custom signals, variables and expressions](Custom-signals-variables-and-expressions)
 - [Examples and JSON format](Custom-serial-script-examples)
+- [Visual example](Custom-serial-script)
 
 **Developer**
 - [How it works](How-it-works)
