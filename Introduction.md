@@ -1,5 +1,3 @@
-# Introduction
-
 ## What is ELM327SimAndroid?
 
 ELM327SimAndroid is an Android application that emulates an ELM327-compatible OBD-II adapter. It allows a diagnostic application (often called a *scantool*) to communicate with simulated vehicle electronic control units (ECUs).
