@@ -14,7 +14,7 @@
 - [Wifi 2 device](wl-2-dev)
 - [Apps tested](Apps-tested)
 
-**Custom serial scripts** ![Advanced](https://img.shields.io/badge/-Advanced-0969DA)
+**Custom serial scripts** <img src="media/badges/advanced.svg" alt="Advanced" width="78" align="middle">
 - [Introduction](Custom-serial-scripts)
 - [Editor and block reference](Custom-serial-script-editor)
 - [Vehicle commands and ECU addressing](Vehicle-commands-and-ecu-addressing)
