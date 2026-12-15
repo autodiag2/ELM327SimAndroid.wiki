@@ -11,3 +11,6 @@
 
 **Developer**
 - [How it works](How-it-works)
+
+**References**
+- [Custom serial script v1](CUSTOM-SERIAL-SCRIPT-V1)
