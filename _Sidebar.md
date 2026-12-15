@@ -1,17 +1,17 @@
 
 # <img src="https://github.com/autodiag2/ELM327SimAndroid/blob/main/media/logo/logo.png" alt="ELM327 Emulator Android" width="75" valign="middle"> Project Wiki
 
-**Quick Start**
+**Connecting a scantool**
 - [Bluetooth 2 devices](bt-2-dev)
 - [Wifi 1 device](wl-1-dev)
 - [Wifi 2 device](wl-2-dev)
+- [Apps tested](Apps-tested)
 
 **Guides**
 - [Custom responses logic](Custom-serial-script)
 
 **Developer**
 - [How it works](How-it-works)
-- [Apps tested](Apps-tested)
 
 **References**
 - [Custom serial script v1](CUSTOM-SERIAL-SCRIPT-V1)
