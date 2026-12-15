@@ -123,6 +123,19 @@ The table below records compatibility observed with **ELM327 Emulator**. It desc
       <td>⚪ Not available</td>
       <td>🟢 Full support</td>
     </tr>
+    <tr>
+      <td>
+        <a href="https://play.google.com/store/apps/details?id=com.davewickgames.neuma"><img src="https://play-lh.googleusercontent.com/J-clpoY02JnLto0EgLx6tWtx55huahv9yH7BIERhgQOHfS6T3PjJ7_tEJyhTPYzsifiqtc3tnbJ2mhmv2tp7gQ=w240-h480" width="48" height="48" alt="Neuma app icon"></a><br>
+        <strong><a href="https://play.google.com/store/apps/details?id=com.davewickgames.neuma">Neuma — Tyre Pressure TPMS</a></strong>
+      </td>
+      <td><code>com.davewickgames.neuma</code></td>
+      <td>—</td>
+      <td>⚪ Not available</td>
+      <td>⚪ Not available</td>
+      <td>⚪ Not available</td>
+      <td>⚪ Not available</td>
+      <td>🟢 Full support</td>
+    </tr>
   </tbody>
 </table>
 
