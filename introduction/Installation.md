@@ -5,22 +5,23 @@ The application is distributed through:
 - [GitHub releases](https://github.com/autodiag2/ELM327SimAndroid/releases)
 - [F-Droid](https://f-droid.org/fr/packages/com.github.autodiag2.elm327emu/)
 
-GitHub releases provide two APK builds. Select the build according to your Android version and whether you need the embedded Godot features.
+GitHub releases provide three editions. Choose the one that matches your Android version and feature needs.
 
 ## Choose the right APK
 
-| Build | APK filename | Minimum Android version | Use this build when |
-|---|---|---:|---|
-| Standard | `com.github.autodiag2.elm327emu.apk` | Android 5.1 (API 22) | You need the ELM327 emulator and standard simulation features. |
-| Full | `com.github.autodiag2.elm327emu-full.apk` | Android 7.0 (API 24) | You also need the embedded Godot vehicle simulation features. |
+| Edition | APK filename | Minimum Android version | Features |
+|---|---|---|---|
+| Full | `com.github.autodiag2.elm327emu-full.apk` | Android 7.0 (API 24) | Includes the Godot vehicle simulation. |
+| Lite | `com.github.autodiag2.elm327emu-lite.apk` | Android 5.1 (API 22) | ELM327 and TPMS simulation without Godot. |
+| Compat | `com.github.autodiag2.elm327emu-compat.apk` | Android 4.4.2 (API 19) | Godot-free edition for older Android devices. |
 
-The full build requires Android 7.0 or later because of the embedded Godot engine. On Android 5.1 or Android 6, use the standard build.
+The unqualified `com.github.autodiag2.elm327emu.apk` release asset is the default Lite build. Godot features require Full.
 
 ## Install from GitHub releases
 
 1. Open the [releases page](https://github.com/autodiag2/ELM327SimAndroid/releases).
 2. Open the latest release.
-3. Download the standard or full APK using the table above.
+3. Download the Full, Lite or Compat APK using the table above.
 4. Open the downloaded APK on the Android device.
 5. Follow Android's installation prompts. Android may ask you to allow the application used to open the APK to install apps from that source.
 6. Launch **ELM327 Emulator**.
@@ -33,7 +34,17 @@ Only download APK files from the project's official release page or the F-Droid 
 2. Follow the installation instructions shown by F-Droid.
 3. Open **ELM327 Emulator** after installation.
 
-Use the GitHub release page when you specifically need to choose the full build with Godot features.
+Use the GitHub release page when you need to choose a specific edition.
+
+## Settings
+
+Open **Settings** from the bottom navigation. General settings include autostart, journal options and decoded signal values. The Statistics section controls the retained entropy history.
+
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/settings.png" width="280" alt="General and Statistics settings">
+
+Under **ELM327 parameters**, configure the protocol, custom script overlay and enabled transports. Available Bluetooth and network options depend on the Android device and permissions.
+
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/settings-transports.png" width="280" alt="ELM327 protocol and transport settings">
 
 ## Permissions
 

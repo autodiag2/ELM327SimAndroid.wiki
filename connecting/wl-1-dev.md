@@ -1,20 +1,19 @@
-As video:
-https://github.com/user-attachments/assets/f66b76f0-f5e3-46f9-afab-7dbc4dd4b7ca
+# Connect over Wi-Fi on one device
 
-As images:
-Tap app icon to setup split screen  
-<img width="540" height="960" alt="Screenshot_20260909-215832_Trebuchet" src="https://github.com/user-attachments/assets/542169b3-2d49-4fba-a265-1a2f802c87b7" />
+Run the emulator and a compatible scantool on the same Android device.
 
-Setup the elm327 config:  
-<img width="540" height="960" alt="Screenshot_20260909-215924_ELM327_Emulator" src="https://github.com/user-attachments/assets/7638dc4d-288b-4149-9945-595ff50075f5" />
+## Configure and start
 
-Setup ip of ELM327 emulator  
-<img width="540" height="960" alt="Screenshot_20260909-220002_ELM327_Emulator" src="https://github.com/user-attachments/assets/e2fac59c-8a2c-4be5-8863-268f8d702a51" />
+1. Open **Settings** → **ELM327 parameters** and enable **Network**. Grant any requested permissions.
+2. Tap the **play** triangle in the action bar. Open **Journal** and note the network server port in the listening message.
+3. In the scantool, choose a Wi-Fi/TCP adapter connection. Enter the loopback address `127.0.0.1` and the port shown in the Journal, if the scantool supports local TCP connections.
+4. Connect and check **Journal** for exchanges. Use split-screen or switch between apps to adjust the simulation.
 
-<img width="540" height="960" alt="Screenshot_20260909-215848_ELM327_Emulator" src="https://github.com/user-attachments/assets/fe6be1db-bce3-4f30-a272-ae704c855566" />
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/settings-transports.png" width="280" alt="Network transport setting">
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/journal.png" width="280" alt="Journal showing diagnostic exchanges">
 
-Connect scantool to ELM327 emu  
-<img width="540" height="960" alt="Screenshot_20260909-220019_ELM327_Emulator" src="https://github.com/user-attachments/assets/2486539d-034e-4ae8-841b-63576224124f" />
+## Split-screen
 
-Change the speed  
-<img width="540" height="960" alt="Screenshot_20260909-220043_ELM327_Emulator" src="https://github.com/user-attachments/assets/629e86d2-d3dd-4728-9432-7c5b81feadc8" />
+On devices that support split-screen, open the recent apps screen, tap the app icon and choose the split-screen action. The steps vary by Android launcher.
+
+<img width="280" alt="Example of the Android split-screen menu" src="https://github.com/user-attachments/assets/542169b3-2d49-4fba-a265-1a2f802c87b7">

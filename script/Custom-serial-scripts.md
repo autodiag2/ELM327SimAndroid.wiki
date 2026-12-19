@@ -17,11 +17,13 @@ A script only implements the behaviour described by its blocks. It does not auto
 
 ## Where to find scripts
 
-1. Open **Sim** from the navigation menu.
-2. In the **Custom serial script** panel, choose a script from the selector.
-3. Tap **Open** to edit it.
-4. Use the play button beside the script selector, or the run control in the editor, to start or stop script execution.
-5. Use **Save** on the Sim screen to save the current script under a name. User scripts can be deleted from the same panel; built-in examples are protected.
+1. Open **Simulation** from the bottom navigation.
+2. In **Custom serial script**, tap the document button at the left of the script field to open the selector.
+3. Choose a named script. The play button beside the field starts or stops script execution.
+4. To open the visual editor, enable edit mode with the pencil in the panel header, then tap the pencil beside the script field.
+5. In edit mode, use **Save** to save a named copy. The delete button removes a user script; built-in examples are protected.
+
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/script-selector.png" width="280" alt="Script selector opened from the Simulation overview">
 
 The application includes example scripts, such as a basic ELM327 script, a KWP2000 initialization script and a Nissan Leaf example. They are useful starting points, not complete vehicle implementations.
 
@@ -29,14 +31,14 @@ The application includes example scripts, such as a basic ELM327 script, a KWP20
 
 There are two different operations:
 
-- **Start simulation** on the Sim screen starts or stops the ELM327 emulator and its enabled communication services.
+- **The action-bar play/stop button** starts or stops the ELM327 emulator and its enabled communication services.
 - **Run script** starts or stops the custom serial script state machine.
 
 For a normal test, start the emulator and run the selected custom serial script. A connected scantool can then send requests through the configured transport.
 
 ## Overlay mode
 
-The **Custom serial overlay** option is in **Settings → ELM327**.
+The **Custom serial script overlay** option is in **Settings → ELM327 parameters**.
 
 When overlay mode is enabled, the script handles a request when one of its waiting receive blocks matches it. Requests that the script does not handle are forwarded to the regular emulator. This is useful when a script only adds a few vehicle-specific commands while the normal ELM327 and ECU simulation continues to provide the other responses.
 
@@ -61,7 +63,7 @@ Start with the smallest possible flow:
 3. Add a response block.
 4. Link the blocks in execution order.
 5. Run the script and send that request from the scantool.
-6. Inspect the script execution log and the main Log screen.
+6. Inspect the script execution log and the main Journal screen.
 7. Add addressing, variables, branching or more commands only when the simple exchange works.
 
 For vehicle-specific commands, prefer **Receive vehicle commands** and **Vehicle command** blocks. For low-level ELM text exchanges, use **Receive** and **Send** instead.

@@ -1,95 +1,67 @@
-This guide starts the default ECU simulation and explains how to read its values with a diagnostic application. It does not require a custom serial script.
+# First simulation
+
+Configure a GUI ECU, start the emulator and read its values with a compatible diagnostic application. No custom serial script is required.
 
 ## Before you start
 
-- Install ELM327SimAndroid using the [Installation](Installation) guide.
-- Have a diagnostic application installed on a second device, or use the split-screen Wi-Fi setup on a single device.
-- Choose a connection method supported by your diagnostic application: Bluetooth Classic, BLE or Wi-Fi.
+- Install the app using the [Installation](Installation) guide.
+- Have a diagnostic application on a second device, or use the [one-device Wi-Fi setup](wl-1-dev).
+- In **Settings**, enable the transport supported by the scantool. Grant any Android permissions it requests.
 
-## 1. Open the Sim screen
+## 1. Configure the simulation
 
-Launch ELM327 Emulator and open **Sim** from the navigation menu.
+Open **Simulation** from the bottom navigation. The **Simulation overview** contains **Managed responses** and **Custom serial script**.
 
-A GUI ECU is created by default. It provides controls for engine speed, vehicle speed and coolant temperature, as well as VIN, DTC and MIL settings.
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/overview.png" width="280" alt="Simulation overview showing the ECU list and script controls">
 
-<img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/main.png"
-     alt="ELM327SimAndroid main screen"
-     width="10%">
+In Managed responses, use the list/controls button to switch between ECU cards and inline controls. Tap an ECU card to open its configuration. The pencil enables editing of the managed ECU list.
 
-## 2. Change the simulated vehicle values
+For the default GUI ECU, expand **Signals** to see the sliders for engine speed, vehicle speed and coolant temperature. Move a slider to change the simulated value. The value beside it includes the unit. Switch signals use a toggle.
 
-Open the default GUI ECU to display its controls. The default signals are:
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/signals.png" width="280" alt="Expanded Signals section with sliders and DTC controls">
 
-| Signal | What it represents |
-|---|---|
-| Engine speed | Engine RPM |
-| Vehicle speed | Vehicle speed in km/h |
-| Coolant temperature | Engine coolant temperature |
+The GUI ECU also has fields for its VIN and name, DTCs, the MIL state and the DTC-cleared state. Use the plus button to add a DTC and the remove button on a DTC to delete it. The **Ignition** control belongs to Managed responses and changes the simulated ignition state.
 
-Move a signal slider to change its simulated value. The value displayed in the ECU screen is the value the simulator uses when responding to supported diagnostic requests.
+## 2. Start the emulator
 
-You can also edit the ECU name and VIN, add or remove DTCs, and change the MIL state. These controls are independent of the connection transport.
+Tap the **play** triangle in the top action bar. The status badge changes when the emulator is running, and the triangle becomes a stop square. The transport icons beside the badge reflect the enabled services and their status. Tap the connected-clients icon to inspect connected clients.
 
-## 3. Set the ignition state
+The action-bar play button starts the emulator and its enabled communication services. The play button in the Custom serial script panel controls script execution separately.
 
-Use the ignition control at the bottom of the Sim screen to select the required state. For a typical running-engine test, set ignition to **ON**.
+## 3. Connect the scantool
 
-## 4. Start the emulator
-
-Tap **Start simulation** at the bottom of the Sim screen.
-
-The emulator starts its configured communication services. The button changes to **Stop simulation** while the emulator is running.
-
-The connected-clients control shows how many diagnostic clients are currently connected. Simultaneous use by multiple clients is not recommended.
-
-## 5. Connect the diagnostic application
-
-Follow the guide matching your setup:
+Follow the guide matching your setup
 
 - [Bluetooth Classic or BLE — two devices](bt-2-dev)
 - [Wi-Fi — one device, using split-screen](wl-1-dev)
 - [Wi-Fi — two devices](wl-2-dev)
 
-In the diagnostic application, configure it to use the corresponding ELM327 adapter connection. Select the protocol you want to test; for a first standard OBD-II test, start with the application's default protocol setting unless your scantool or test requires a specific one.
+In the diagnostic application, select the corresponding adapter connection. If the connection fails, check the transport settings and Android permissions, then inspect the Journal. See [Apps tested](Apps-tested) for known scantool compatibility.
 
-## 6. Read live data
+## 4. Read live data
 
-Open the scantool's live-data screen and request these standard OBD-II values:
+Open the scantool's live-data screen and request these standard OBD-II values.
 
-| Data | OBD-II request | PID |
+| Data | Request | PID |
 |---|---|---|
 | Engine speed | `01 0C` | `0C` |
 | Vehicle speed | `01 0D` | `0D` |
 | Coolant temperature | `01 05` | `05` |
 
-The values displayed by the scantool should correspond to the values configured in the GUI ECU. If the scantool refreshes data periodically, allow its next polling cycle after moving a slider.
+Move the corresponding signal slider in Simulation. The scantool should show the new value on its next polling cycle if the request is supported by the configured ECU.
 
-## 7. Inspect the communication log
+## 5. Inspect exchanges
 
-Open **Log** from the navigation menu to inspect the communication exchanged with the scantool.
+Open **Stats** for request counts, the entropy chart and the exchange journal. Select a time range to inspect the matching entries. Open **Journal** from the bottom navigation for the full communication log.
 
-Use the log to check whether requests arrive and whether the emulator sends responses. The log is useful when a connection succeeds but a diagnostic value is missing or unexpected.
+See [Statistics and journal](Statistics-and-journal) for details.
 
-<img src="https://raw.githubusercontent.com/autodiag2/ELM327SimAndroid/main/media/log.png"
-     alt="ELM327SimAndroid log screen"
-     width="10%">
+## 6. Stop the emulator
 
-## 8. Stop the emulator
-
-Return to **Sim** and tap **Stop simulation** when you have finished testing.
-
-## If it does not work
-
-- **The scantool cannot connect:** confirm that the emulator is running, that the selected transport is enabled in Settings, and that the scantool supports that transport.
-- **No client is shown:** check the connection setup and the Android permissions required by the selected transport.
-- **The scantool connects but shows no data:** check the Log screen, confirm that the GUI ECU is present, and verify that the requested data is supported by the simulation.
-- **The displayed value does not change:** confirm that you changed the signal in the GUI ECU and allow the scantool to poll the value again.
-- **Bluetooth pairing behaves incorrectly:** follow the Bluetooth guide's pairing order. It recommends pairing while the emulator is stopped.
-
-For connection-specific steps, see the [connection guides](Home#connect-a-scantool). For diagnostic application compatibility, see [Apps tested](Apps-tested).
+Tap the stop square in the top action bar. Script execution can also be stopped with the control in its own panel.
 
 ## Where to go next
 
-- [Custom serial scripts](Custom-serial-script) — add commands and vehicle-specific responses.
-- [How it works](How-it-works) — understand the internal communication flow.
+- [Custom serial scripts](Custom-serial-scripts) — add vehicle-specific responses.
+- [How it works](How-it-works) — understand the communication flow.
 - [Apps tested](Apps-tested) — check known scantool compatibility.

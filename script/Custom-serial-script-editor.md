@@ -2,6 +2,8 @@
 
 # Editor and block reference
 
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/script-editor.png" width="280" alt="Visual editor showing linked blocks and an ECU container">
+
 ## The editor model
 
 A custom serial script is a directed graph. Blocks perform operations; links define which block or blocks can execute next.
@@ -114,13 +116,21 @@ A raw Receive block can use:
 
 The editor also exposes case handling, timeout and restart-on-unmatch behaviour. Set these deliberately: overly broad patterns can capture requests intended for another path, while overly narrow patterns can leave a path waiting indefinitely.
 
+## Replay a journal
+
+Open the replay panel using the arrow in the editor toolbar. Set the playback speed and leave **Skip gaps over 1 second** enabled to move past long idle periods. Start, pause, resume or stop replay with the panel controls. The timeline distinguishes played exchanges from those still to be processed.
+
+<img src="https://raw.githubusercontent.com/wiki/autodiag2/ELM327SimAndroid/media/script-replay.png" width="280" alt="Replay log panel over the visual editor">
+
+When custom serial overlay is enabled, unmatched requests can use the regular simulator during replay. Block states remain visible after replay stops until the next run or replay.
+
 ## Testing workflow
 
 1. Start with one Start → Receive → Send loop.
 2. Run the script.
 3. Send the expected request from the scantool.
 4. Confirm the receive block matches and the response is emitted.
-5. Use the script execution log for block-level status and the main Log screen for the serial exchange.
+5. Use the script execution log for block-level status and the main Journal screen for the serial exchange.
 6. Add additional requests as separate paths or route them from a Receive vehicle commands block.
 
 For an example flow, see [Examples and JSON format](Custom-serial-script-examples).

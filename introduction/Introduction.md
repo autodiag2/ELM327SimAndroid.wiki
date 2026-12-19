@@ -48,12 +48,12 @@ Additional ECU types and custom serial scripts can be used to implement more spe
 
 ## Main areas of the application
 
-- **Sim** — configure ECUs, change simulated values, select a custom serial script, and start or stop the emulator.
-- **Log** — inspect communication and diagnostic exchanges between the scantool and the emulator.
-- **Stats** — inspect the available simulation statistics.
+- **Simulation** — configure managed ECU responses, change signals and select custom serial scripts. The action-bar play and stop buttons control the emulator.
+- **Journal** — inspect received and transmitted diagnostic exchanges.
+- **Stats** — inspect exchange counts, top requests, entropy and the journal for a selected time range.
 - **Settings** — configure the ELM protocol, connection transports, Bluetooth, Wi-Fi, TPMS and logging options.
 
-The Sim screen also shows the number of connected clients. Using multiple diagnostic clients at the same time is not recommended.
+The connected-clients button in the action bar opens the client list. Using multiple diagnostic clients at the same time is not recommended.
 
 ## Typical use cases
 
