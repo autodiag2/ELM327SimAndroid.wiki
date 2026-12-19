@@ -127,7 +127,7 @@ Container blocks keep the IDs of their child blocks in their own content. An ECU
 
 The `sources` array can store reference information associated with a script. The editor can display those sources through its Sources action.
 
-For the complete per-block fields, validation rules and serialization details, see the existing [Custom serial script VCurrent JSON reference](Custom-serial-script-VCurrent). The older [V1 reference](Custom-serial-script-V1) may describe an earlier set of blocks and should not be treated as a complete description of the current editor.
+For the complete per-block fields, runtime behavior and generation checklist, see the [Custom serial script current JSON reference](CUSTOM-SERIAL-SCRIPT-VCURRENT). The [V1 reference](CUSTOM-SERIAL-SCRIPT-V1) contains the same version 1 format description.
 
 ## Layout coordinates
 

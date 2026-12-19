@@ -7,7 +7,17 @@ The format identifier is:
 - Schema: `autodiag/sim/elm327/serialscript`
 - Version: numeric `1.0`
 
-The importer currently requires an exact schema and version match. Do not write `2.0`, a string version such as `"1.0"`, or a different schema.
+Generate the schema above and the JSON number `1` or `1.0`. The importer compares the numeric version to 1.0.
+
+## For AI script generators
+
+1. Return one complete, strict JSON document when asked to generate a script. Put explanations outside the JSON only if requested. Do not put comments or Markdown fences in an imported file.
+2. Use the exact block types and field names below. Give every block a unique positive integer ID, a `content` object and a readable `view` position.
+3. For vehicle polling, use `start → recv_vehicle_commands → vehicle_command → recv_vehicle_commands`. Set `timeoutMs` to 0 for an indefinite receive. Use one receive per command or assign each command a linked `targetId` when using one receive for several commands.
+4. Put request service/PID bytes in `commands[].command` and response bytes in `vehicle_command.content.text`. Use verified vehicle data for addresses, payloads and scaling. For standard OBD examples, a 1000 rpm response to `010C` is `410C0FA0` and a 10 km/h response to `010D` is `410D0A`.
+5. Check every flow endpoint, container membership, route, payload and expression before returning the document. The complete examples in section 6 are starting points. See section 7 for the checklist.
+
+This reference describes the custom serial script format, separate from the Lua ECU scripting interface. The application source for this format is under `app/src/main/java/com/github/autodiag2/elm327emu/sim/script/`.
 
 ## 1. Complete document structure
 
@@ -53,7 +63,7 @@ Minimal valid document:
 | `block` | array of objects | All blocks in the script, including blocks nested inside containers. |
 | `flow` | array of objects | Directed links between blocks. Each link has integer `from` and `to` IDs. |
 
-Each block ID must be unique across the entire document, including nested containers. Use positive integers and keep IDs stable when editing an existing script.
+Each block ID must be unique across the entire document, including nested containers. Use positive integers and keep IDs stable when editing an existing script. Positive IDs are especially important for shadow targets, which the importer accepts only when greater than zero.
 
 A flow link is:
 
@@ -85,7 +95,7 @@ Example:
   "content": {
     "name": "Engine speed response",
     "timeoutMs": 0,
-    "text": "41 0C 1F 40",
+    "text": "41 0C 0F A0",
     "interpret_esc": false
   },
   "view": {
@@ -95,7 +105,9 @@ Example:
 }
 ~~~
 
-Unknown block types are rejected. The importer builds all block models before resolving container membership and links, so a container may refer to a child whose object appears later in the block array. Nevertheless, for readability put container definitions before their children, and use stable, explicit IDs.
+Each block needs a `content` object, even when it has no type-specific fields. Unknown block types are reported as import errors. The importer builds block models before resolving container membership and links, so a container may refer to a child whose object appears later in the block array. For readability, put container definitions before their children and use stable, explicit IDs.
+
+The importer reads `view.x` and `view.y` independently when they are finite numbers. Omitted or non-finite coordinates leave the app's fallback position for that coordinate in place.
 
 ### 1.3 Sources metadata
 
@@ -189,7 +201,7 @@ This field is a duration, not a receive deadline. A value of zero results in an 
 
 #### `send`
 
-Writes literal bytes to the serial client and then advances. This is for ELM/serial text or binary output, not a diagnostic vehicle payload.
+Writes the interpolated text to the serial client and then advances. This is for ELM/serial text or bytes, not a diagnostic vehicle payload. Hex-looking text is sent as ASCII characters. Use `\xHH` escapes with `interpret_esc: true` for individual raw bytes.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
@@ -198,7 +210,7 @@ Writes literal bytes to the serial client and then advances. This is for ELM/ser
 | `text` | string | `""` | Text/byte template to send. Variable interpolation is performed first. |
 | `interpret_esc` | boolean | `true` | If true, decode supported backslash escapes. If false, encode the resulting text as ISO-8859-1 bytes. |
 
-Supported escapes when `interpret_esc` is true:
+Supported escapes when `interpret_esc` is true (these are the characters in the string after JSON decoding):
 
 | Escape | Byte |
 |---|---:|
@@ -209,6 +221,8 @@ Supported escapes when `interpret_esc` is true:
 | `\\` | backslash, 0x5C |
 | `\xHH` | byte represented by two hexadecimal digits |
 
+In JSON, write a literal backslash as `\\`. For example, `"OK\\r\\n>"` passes the escape sequences to the app. JSON escapes such as `"OK\r\n>"` instead decode to control characters during JSON parsing. Unknown serial escapes retain the backslash.
+
 Example:
 
 ~~~json
@@ -218,7 +232,7 @@ Example:
   "content": {
     "name": "ELM prompt",
     "timeoutMs": 0,
-    "text": "READY\r\n>",
+    "text": "READY\\r\\n>",
     "interpret_esc": true
   }
 }
@@ -226,7 +240,7 @@ Example:
 
 #### `recv`
 
-Waits for incoming serial bytes. On a match, it completes and advances. The match is performed against the bytes received for one input message (normally terminated by CR or CR/LF).
+Waits for incoming serial messages. On a match, it completes and advances. Input is framed on carriage return (CR). Partial messages are buffered until CR arrives. A line feed (LF) immediately after CR can be included in the message, and the matcher also tries CR/LF messages without the final LF. A line feed alone does not dispatch a message. Use `recv_vehicle_commands` for normalized diagnostic requests.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
@@ -243,7 +257,11 @@ Match modes:
 - `exact`: compare the full received message with the expected byte sequence. If `ignoreCase` is true, compare their ISO-8859-1 text representations without case sensitivity.
 - `regex`: use a Kotlin/JVM regular expression and succeed when it matches any substring of the received message. If `interpret_esc` is true, decode escape sequences before compiling the expression.
 
-A linked receive block with a positive `timeoutMs` fails if no matching input arrives before the deadline. A root receive block has no incoming link and waits indefinitely, even when a positive timeout is present. With `restartOnUnmatch: true`, a non-matching input restarts the wait; with false, a root receive keeps waiting and a linked receive fails on an unmatching input. If a receive block is followed by a gate, an unmatching message can mark the current path as failed so the gate can evaluate it.
+For regex patterns, `interpret_esc: false` lets the regex engine handle backslashes. Escape each backslash for JSON. For example, the JSON string `"^AT[0-9]+\\r$"` matches an AT command with digits followed by a carriage return.
+
+A receive with no incoming link in its scope waits indefinitely even if `timeoutMs` is positive. A linked receive with a positive timeout can fail on expiry. Zero disables the timeout. With `restartOnUnmatch: true`, an unmatching message delivered to the script re-arms the receive. If a gate is directly linked after it, the old path can fail so the gate can evaluate that outcome while the new receive waits. With false, an unlinked receive keeps waiting and a linked receive fails on an unmatching message. An explicit `start` link makes a receive linked even if it is the first receive in the flow.
+
+With the simulator overlay, a request that matches no currently waiting script receive can fall through to the regular simulator. A script receive therefore cannot rely on seeing every unmatched request.
 
 Example:
 
@@ -257,7 +275,7 @@ Example:
     "match": "exact",
     "ignoreCase": true,
     "restartOnUnmatch": true,
-    "text": "OK\r",
+    "text": "OK\\r",
     "interpret_esc": true
   }
 }
@@ -265,7 +283,7 @@ Example:
 
 #### `vehicle_command`
 
-Builds a vehicle diagnostic response payload. The emulator applies protocol-specific framing and ELM formatting when returning it. The payload is hexadecimal bytes, not ASCII hex text to be transmitted literally.
+Builds a vehicle diagnostic response payload. The emulator applies protocol-specific framing and ELM formatting when returning it. The payload is hexadecimal bytes, not ASCII hex text to be transmitted literally. `interpret_esc` does not change this hex parsing.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
@@ -276,7 +294,7 @@ Builds a vehicle diagnostic response payload. The emulator applies protocol-spec
 | `signalValue` | number | signal minimum or `0` | Optional current value when a `customSignal` configuration is present. |
 | `customSignal` | object | absent | Optional embedded signal definition. |
 
-Hex payload rules: hexadecimal digits only after removing optional `0x` prefixes and separators (whitespace, comma, semicolon, colon, underscore, and hyphen). The compacted string must contain an even number of digits. Use bytes in the diagnostic payload only; do not prepend CAN identifiers or ISO-TP framing bytes unless the diagnostic payload itself requires them. The emulator handles transport framing according to the active ELM state.
+The vehicle payload is parsed after interpolation. It must contain at least one complete byte. The parser removes `0x` (case-insensitive) and whitespace, commas, semicolons, colons, underscores and hyphens, then requires an even number of hexadecimal digits. Include only diagnostic payload bytes. The emulator handles CAN identifiers and ISO-TP framing according to the active ELM state.
 
 ~~~json
 {
@@ -285,7 +303,7 @@ Hex payload rules: hexadecimal digits only after removing optional `0x` prefixes
   "content": {
     "name": "Engine speed response",
     "timeoutMs": 0,
-    "text": "41 0C 1F 40",
+    "text": "41 0C 0F A0",
     "interpret_esc": false
   }
 }
@@ -297,7 +315,7 @@ Legacy import alias: `send_obd`. Always generate `vehicle_command`.
 
 #### `recv_vehicle_commands`
 
-Receives vehicle diagnostic requests and matches them against a list of configured commands. Unlike `recv`, this block understands the active ELM protocol and normalizes CAN/ISO-TP formatting before comparing configured command payloads. Use this block for OBD/vehicle-specific request matching.
+Receives vehicle diagnostic requests and matches them against configured commands. The engine normalizes the request using the active ELM/CAN settings. With CAN auto-format off, it extracts a supported ISO-TP single-frame payload. This receive parser does not reassemble multi-frame requests. Use this block for OBD/vehicle-specific request matching.
 
 | Field | Type | Default | Effect |
 |---|---|---|---|
@@ -316,9 +334,11 @@ Each command object:
 | `command` | string | `"010C"` | Request payload/pattern, e.g. `"010C"`, without CAN ID or ISO-TP PCI. |
 | `targetId` | integer | absent | Destination block ID for this command when multiple command entries are configured. It must identify an outgoing linked block. |
 | `enabled` | boolean | `true` | Whether the command trigger is active. |
-| `buttonLabel` | string | `""` | Label shown on this command's route button in the editor. |
+| `buttonLabel` | string | `""` | Label for this command's toggle button. An empty label uses the command text. |
 
-For a single command entry, the block follows all outgoing links and `targetId` is not needed. For multiple command entries, assign a valid `targetId` to each command so each matching request selects the intended outgoing route. If multiple configured commands match the same input and point to different targets, those selected targets are advanced. An empty or omitted `commands` array is restored as the default `010C` entry; always provide the intended entries explicitly.
+For a single command entry, the block follows all outgoing links and `targetId` is ignored. For multiple entries, assign each enabled command a `targetId` that is an outgoing linked block. If multiple entries match the same input, their distinct target IDs are advanced. A multi-entry match without any target IDs fails. Missing, empty or entirely blank commands restore the default `010C` entry on import. Disabled entries still count toward the number of entries for routing.
+
+When there is more than one command, the block displays a toggle button for each entry. Toggling changes that entry's `enabled` state, including while the script runs. Disabled commands do not match requests. The state is included when the script is saved. The button controls the command entry even if several entries share a target.
 
 Example with two request routes:
 
@@ -350,6 +370,8 @@ Example with two request routes:
   }
 }
 ~~~
+
+For matching, the engine can test compact and space-separated command forms, including forms with line endings. Exact matching compares the complete candidate. The request parser splits recognized multi-PID services into individual requests where the parameter length permits. Anchor regular expressions when a full-command match is required.
 
 If the block is inside an ECU container, request-address and protocol matching are checked against that ECU before command matching. The configured command is the service/PID-level query; CAN arbitration IDs, headers, and PCI bytes are handled by the active ELM/protocol configuration.
 
@@ -397,9 +419,11 @@ Wait for a client connection or disconnection event, then complete and advance.
 | `valueRangeManual` | boolean | `false` | UI metadata indicating that the physical range was manually chosen. |
 | `valueStepManual` | boolean | `false` | UI metadata indicating that the step was manually chosen. |
 
-For portable JSON, explicitly write `byteOrder` and `bitOrder`; the import fallback values can differ from the constructor's UI defaults. Payload offsets are zero-based. The selected field must fit entirely inside the base payload.
+For portable JSON, explicitly write `byteOrder` and `bitOrder`. When a `customSignal` object is present, missing fields import as shown in the table. A missing object on `custom_signal` uses the constructor defaults, which are BIG_ENDIAN and MSB0 for these two fields. Payload offsets are zero-based. The selected field must fit entirely inside the base payload.
 
-The physical value is clamped to `min..max`. The signal value expression converts that physical value to an unsigned raw integer; the result is rounded and must fit in `0..(2^bitLength - 1)`. The raw bits are then written into the payload while bits outside the signal mask are preserved.
+The physical value is clamped to `min..max`. For `custom_signal`, `signalValueExpression` converts it using `$input`. The result must be finite, is rounded to an integer, and must fit in `0..(2^bitLength - 1)`. A `vehicle_command` with `customSignal` uses the physical value directly as the raw value. Bits outside the mask are preserved.
+
+Bit placement starts at `byteOffset`. For each index `i` from 0 through `bitLength - 1`, the destination byte is `byteOffset + (bitOffset + i) / 8` using integer division. The within-byte bit is `(bitOffset + i) % 8` for LSB0 and `7 - ((bitOffset + i) % 8)` for MSB0. The source bit is `i` for LITTLE_ENDIAN and `bitLength - 1 - i` for BIG_ENDIAN. This definition applies across byte boundaries. The full field must fit in the payload.
 
 #### `custom_signal`
 
@@ -503,7 +527,9 @@ Optimized multi-PID mode (`true`):
 - The requested command set must exactly match the linked source PID set.
 - Do not use this mode for arbitrary vehicle-command payloads or mixed message types.
 
-All linked source blocks must be signal sources: `send_signal`, `custom_signal`, or a `vehicle_command` with an embedded `customSignal`.
+A signal source linked to a multiplexer suppresses its individual transmission. Connect each source to the multiplexer and let the multiplexer send the combined response. For example, a receive can branch to several signal sources that all link to the same multiplexer.
+
+All linked source blocks must be signal sources: `send_signal`, `custom_signal`, or a `vehicle_command` with an embedded `customSignal`. For `custom_signal`, the merger identifies an OBD source from a base payload starting with 41–4A. Optimized mode requires OBD sources and an OBD response service of 41 or 42.
 
 ~~~json
 {
@@ -553,7 +579,7 @@ Rules:
 - Use `view.x` and `view.y` on each child for its position relative to its immediate parent container.
 - Links within the child scope connect child siblings. The container's parent-scope links connect to the container block itself.
 - When a container executes, its child scope is started. Explicit Start blocks inside the container are recommended.
-- The container completes when its child execution paths have completed; a failed child causes the container to fail.
+- The container advances when its child paths finish. The current back-propagation logic can mark the container successful after a child fails. Inspect the child state and log for failures.
 
 Do not also serialize a `parent` field on a child. Parent relationships are rebuilt from each container's `content.blocks` list.
 
@@ -591,7 +617,7 @@ Address syntax:
 
 Blank query or response addresses use the defaults for the active protocol. Explicitly set both fields when modeling a non-default ECU. Choose the address family to match the selected protocol. An ECU's response address is not the tester address.
 
-Nested ECU containers are invalid. Do not put an `ecu` block inside another `ecu` block. A regular `container` may contain an ECU container.
+Nested ECU containers fail at execution. Do not put an `ecu` block inside another `ecu` block, even through a regular container. A regular `container` may contain an ECU container. Protocol 0 is not retained in the imported `protocols` list. Use positive ELM protocol numbers. A short two-digit CAN 29-bit response address is combined with the query context. For a short response address, the query's target byte must match it.
 
 Example:
 
@@ -642,7 +668,7 @@ Semantics:
 
 Gate outcomes are evaluated after all inputs have reached a final state. A gate with no inputs is not useful; always connect at least one incoming block.
 
-Use `join` to synchronize branches before continuing. Use the other gates to select downstream success/failure behavior. If a preceding block fails, normal flow advancement only continues into gate blocks unless the failure is explicitly handled.
+Use `join` to synchronize branches. The other gates calculate a block success/failure state. In the current engine, a gate that fails can still advance along its outgoing links. A failed operation with a directly linked gate can also advance along its other outgoing links. Without a directly linked gate, failure propagation can jump to the nearest reachable gate. Test the intended paths because gate failure can still lead to a response.
 
 #### `path_router`
 
@@ -730,7 +756,7 @@ Provides a slider input and computes one or more script variables from that inpu
 | `inputAdvancedMode` | boolean | `false` |
 | `drives` | array | `[]` |
 
-The slider value is clamped to `inputMinimum..inputMaximum`. Each drive has a `target` variable name and one of the following `type` values.
+Keep `inputValue` within `inputMinimum..inputMaximum` when generating JSON. The editor clamps slider changes to that range. On execution, the controller sets `$input` and evaluates the drives in array order. RANDOM and CYCLE advance when the controller executes. They do not run on a timer. Each drive has a `target` variable name and one of the following `type` values.
 
 **CURVE**
 
@@ -886,7 +912,13 @@ A complete variable controller:
 }
 ~~~
 
-### 2.5 Internal compatibility type: `shadow`
+### 2.5 Editor controls and internal type
+
+#### `controls`
+
+A controls container holds visual references to other blocks. It uses `content.name` and `content.blocks` like a regular container. Its children must be `shadow` blocks. The importer disallows flow links to or from the controls container, and its children are excluded from execution roots. Use it only when reproducing an editor control panel. For normal script generation, omit it.
+
+#### `shadow`
 
 `shadow` is an internal reference/duplicate representation, not a normal authoring block. It has:
 
@@ -900,7 +932,7 @@ A complete variable controller:
 }
 ~~~
 
-The target must be an existing non-shadow block. Shadow blocks cannot be used as flow-link sources or destinations. AI agents should not generate shadow blocks unless reproducing an existing script that already uses them.
+The target must be an existing non-shadow block with a positive ID. Shadow blocks cannot be used as flow-link sources or destinations. A shadow displays its target's controls in a `controls` container. AI agents should not generate either type unless reproducing an existing script that uses them.
 
 ### 2.6 Accepted legacy type aliases
 
@@ -931,10 +963,10 @@ Examples:
 | Template | Meaning |
 |---|---|
 | `"RPM=$rpm"` | Insert the current `rpm` variable. |
-| `"value=${rpm / 4}"` | Insert the evaluated expression. |
+| `"value=${$rpm / 4}"` | Insert the evaluated expression. |
 | `"literal $$ sign"` | Output a literal dollar sign. |
 
-Variables are case-sensitive except for the engine-managed names listed below. Use valid identifiers beginning with a letter or underscore and continuing with letters, digits, or underscores.
+Variables are case-sensitive except for the engine-managed names listed below. Use valid identifiers beginning with a letter or underscore and continuing with letters, digits, or underscores. An unknown dollar-prefixed variable raises an error during evaluation or interpolation. An unprefixed identifier resolves to a variable if present, or otherwise becomes a string.
 
 ### 3.2 Expression operators
 
@@ -955,9 +987,9 @@ Supported operators, from lower to higher precedence:
 | unary `!`, `+`, `-` | Logical NOT, numeric unary plus/minus. |
 | `(...)` | Parenthesized expression. |
 
-Supported literals: integer and decimal numbers (including exponent notation), single- or double-quoted strings, `true`, `false`, and `null`.
+Supported literals: integer and decimal numbers (including exponent notation), single- or double-quoted strings, `true`, `false`, and `null`. Numeric literals use decimal notation. Interpolation does not provide hexadecimal formatting or zero padding. For byte payloads, use explicit hex pairs or supply a variable that already contains valid hex text.
 
-String escapes inside expression literals include newline, carriage return, tab, slash, quotes, and hexadecimal `\xHH`. There are no general-purpose function calls, property accessors, or ternary operator. Keep expressions to the operators and variable references documented here.
+String literals accept escapes for newline, carriage return, tab, backslash, quotes and hexadecimal `\xHH`. Both quote styles interpolate variables. Exponentiation is right-associative. Unary operators are parsed before exponentiation, so use parentheses to make negative powers unambiguous. Both sides of logical operators are evaluated. There are no general-purpose function calls, property accessors or ternary operator.
 
 ### 3.3 Built-in variables
 
@@ -980,7 +1012,7 @@ The following variables are populated from the active ELM/emulator state:
 
 Simulator content fields are also exposed as flattened variables. For example, an ELM field named `protocol` becomes `$sim_elm327_protocol`; a nested CAN field such as `autoFormat` becomes `$sim_elm327_can_autoFormat`. JSON arrays expose indexed variables with an underscore and zero-based index. These flattened names reflect the active simulator JSON and can change when that schema changes.
 
-The engine-managed names `eol`, `proto`, `spaces`, `headers`, `protostr`, and `input` are reserved. Do not create variables with those names.
+The engine-managed names `eol`, `proto`, `spaces`, `headers`, `protostr`, and `input` are reserved for authoring. Also avoid names beginning with `sim_` or the name `sim`, which are refreshed from simulator state. `$proto` is the selected protocol and may be 0 for automatic selection.
 
 An identifier without a dollar sign is treated as a literal identifier/string unless it resolves as a variable. Use the dollar-prefixed form for variable references to avoid ambiguity.
 
@@ -1015,7 +1047,7 @@ Example:
 }
 ~~~
 
-Only store an expression override for a value that actually needs runtime evaluation. If a field is constant, put it directly in `content`. The fallback is used if evaluation fails. Text interpolation in a block's ordinary `text` or `command` field is separate from the `expressions` object: for example, put `RPM=$rpm` directly in `log.content.text` or put a dynamic hex template directly in `vehicle_command.content.text`. The `expressions.text` configuration key is for the `log` block, not for serial-send or vehicle-command payload text.
+Only store an expression override for a value that actually needs runtime evaluation. If a field is constant, put it directly in `content`. The fallback is used when evaluation fails or cannot be converted to the declared type. The runtime expects the type shown for each key below. Text interpolation in a block's ordinary `text` or `command` field is separate from the `expressions` object: for example, put `RPM=$rpm` directly in `log.content.text` or put a dynamic hex template directly in `vehicle_command.content.text`. The `expressions.text` configuration key is for the `log` block, not for serial-send or vehicle-command payload text.
 
 Supported configuration keys:
 
@@ -1044,7 +1076,7 @@ Supported configuration keys:
 | `ignoreCase` | BOOLEAN | Receive blocks. |
 | `pathButtonLabel.<targetId>` | STRING | `path_router`, where the suffix is the outgoing target block ID. |
 
-Configuration expressions are evaluated when the corresponding block executes. Keep the content value as a valid fallback because the expression may be unavailable or invalid at runtime.
+Configuration expressions are evaluated when the corresponding block executes. Keep the content value as a valid fallback because the expression may be unavailable or invalid at runtime. Use the exact declared type for each key. STRING expressions are interpolated as templates, so use `$name` or `${...}` to insert a variable. Other types are evaluated as expressions. Unknown keys have no effect. Omit unsupported keys.
 
 Example with a dynamic signal range:
 
@@ -1090,17 +1122,13 @@ Example with a dynamic signal range:
 
 The top-level canvas is one execution scope. Every regular container and ECU container creates another scope for its children.
 
-At the beginning of a scope:
+At the beginning of a scope, the engine selects every `start` block **and every block with no incoming link from a sibling in that scope**. Shadows are excluded. This applies even when the scope already has a Start block. If no entry points exist, the engine reports that there is no execution entry.
 
-1. If one or more `start` blocks exist in that scope, every Start block is an entry point.
-2. Otherwise, blocks with no incoming link from a sibling in that scope are entry points.
-3. If there are no entry points, the editor reports that there is no execution entry.
-
-For predictable generated scripts, create one explicit Start block per scope unless multiple independent entry points are intentional.
+For predictable generated scripts, use one Start block per execution scope and connect every other executable block from the intended flow. An accidentally disconnected block can start independently. A receive's timeout behavior depends on its incoming links, as described in section 2.1.
 
 ### 4.2 Directed links and branches
 
-A completed block advances along its outgoing links. Multiple outgoing links create parallel execution paths. A failure normally stops that path; failure-aware gate blocks can receive the failed state and decide what happens next.
+A completed block advances along its outgoing links. Multiple outgoing links create parallel execution paths. Failure handling can advance to linked blocks or propagate to a reachable gate. See the gate behavior in section 2.4 before using failure states for branching.
 
 Common patterns:
 
@@ -1114,7 +1142,7 @@ A `signal_multiplexer` is a gate as well as a response producer. Its incoming li
 
 ### 4.3 ECU and container scopes
 
-A container is both a visual grouping and an execution unit. Its child flow executes when the parent-scope path reaches the container. On completion, the container advances along its parent-scope outgoing links.
+A container is both a visual grouping and an execution unit. Its child flow executes when the parent-scope path reaches the container. The engine advances the container when its child paths finish. The current back-propagation logic can mark a container successful after a child fails, so check the child state and log when handling failures. A child loop waiting for requests can keep the container active indefinitely.
 
 Use container membership, not links, to define parent-child containment. For example:
 
@@ -1135,7 +1163,7 @@ A common vehicle-command script is:
 5. The response payload is emitted using the active ELM protocol and formatting state.
 6. Execution advances or returns to a receive block for the next request.
 
-When a script must answer several commands repeatedly, use a root receive block with links to response paths that eventually return to a receive block, or split paths using explicit routers/gates. Avoid cycles that execute blocks continuously without waiting for input; execution is rate-limited to protect the app.
+When a script must answer several commands repeatedly, link the response paths back to the receive block, as in section 6.4. A receive with an incoming link is linked even when it is the first receive after Start. Set its timeout to 0 for continuous polling. Avoid cycles that execute blocks continuously without waiting for input. Execution is rate-limited to protect the app.
 
 ## 5. Canvas layout specification for generated scripts
 
@@ -1200,7 +1228,7 @@ A container includes a title/header region. Start child placement below that reg
 - Avoid placing children above the 80-unit top inset.
 - Position nested containers as ordinary child blocks; layout their own children relative to their own coordinate origin.
 
-The app updates container bounds from its children, but explicit child coordinates are still essential. Put the parent container before or near its children in the block array to make the JSON easier to inspect.
+The app updates container bounds from its children, but explicit child coordinates are still useful. Put the parent container before or near its children in the block array to make the JSON easier to inspect.
 
 ### 5.4 Layout graph algorithm (for interoperability)
 
@@ -1216,7 +1244,7 @@ The app's Auto Format implementation recalculates block dimensions, then lays ou
 8. Use a 40-unit left edge inset. At the top level, the first row's top offset is 40. For container children, it is 80.
 9. Any nodes not reached by the graph traversal (for example, nodes in a cycle) are seeded and laid out afterward.
 
-AI agents should prefer acyclic execution flows and explicitly place each block. This algorithm is provided so an agent can mimic the app's fallback behavior when it is useful; do not depend on the user invoking Auto Format.
+AI agents should explicitly place each block. Use cycles for intentional polling or state changes and include a wait where appropriate. This algorithm is provided so an agent can mimic the app's fallback behavior when it is useful; do not depend on the user invoking Auto Format.
 
 ### 5.5 Layout checklist for AI agents
 
@@ -1286,7 +1314,7 @@ This example listens for Mode 01 PID 0C and returns a fixed engine-speed respons
         "content": {
           "name": "Engine speed response",
           "timeoutMs": 0,
-          "text": "41 0C 1F 40",
+          "text": "41 0C 0F A0",
           "interpret_esc": false
         },
         "view": {
@@ -1338,7 +1366,7 @@ This example shows the global block array, container child IDs, relative child p
           "text": "Battery diagnostic flow finished",
           "level": "info"
         },
-        "view": { "x": 360, "y": 300 }
+        "view": { "x": 360, "y": 800 }
       },
       {
         "id": 21,
@@ -1382,14 +1410,13 @@ This example shows the global block array, container child IDs, relative child p
       { "from": 1, "to": 20 },
       { "from": 20, "to": 30 },
       { "from": 21, "to": 22 },
-      { "from": 22, "to": 23 },
-      { "from": 23, "to": 22 }
+      { "from": 22, "to": 23 }
     ]
   }
 }
 ~~~
 
-The container's `blocks` array establishes the parent relationship. The links 21→22→23→22 form the internal flow. The parent-scope flow 1→20→30 does not connect to the child IDs.
+The container's `blocks` array establishes the parent relationship. The internal flow 21→22→23 completes after one matching request. The parent-scope flow 1→20→30 then logs completion. Add 23→22 if the container should keep answering requests, and expect the parent log to wait.
 
 ### 6.3 ECU-scoped command responder
 
@@ -1399,14 +1426,7 @@ The ECU container provides the address/protocol context for its children. The ad
 {
   "schema": "autodiag/sim/elm327/serialscript",
   "version": 1.0,
-  "sources": [
-    {
-      "title": "ECU diagnostic reference",
-      "url": "https://example.org/diagnostics",
-      "date": "2025-01-01",
-      "description": "Replace this example with the actual source used."
-    }
-  ],
+  "sources": [],
   "content": {
     "block": [
       {
@@ -1516,7 +1536,7 @@ For multiple configured commands, each command entry selects a linked target usi
         "content": {
           "name": "RPM response",
           "timeoutMs": 0,
-          "text": "410C1F40",
+          "text": "410C0FA0",
           "interpret_esc": false
         },
         "view": { "x": 40, "y": 368 }
@@ -1527,7 +1547,7 @@ For multiple configured commands, each command entry selects a linked target usi
         "content": {
           "name": "Speed response",
           "timeoutMs": 0,
-          "text": "410D32",
+          "text": "410D0A",
           "interpret_esc": false
         },
         "view": { "x": 364, "y": 368 }
@@ -1546,20 +1566,108 @@ For multiple configured commands, each command entry selects a linked target usi
 
 The example payloads are illustrative. Ensure that each command response uses the protocol-defined positive response service/PID and correct encoded data for the target vehicle.
 
+### 6.5 Adjustable RPM with a variable controller
+
+This complete example sets an RPM variable through a slider and encodes it in the standard Mode 01 PID 0C response. The controller runs before the receive loop. Changing its slider in the running script updates the variable used by the next response.
+
+~~~json
+{
+  "schema": "autodiag/sim/elm327/serialscript",
+  "version": 1,
+  "sources": [],
+  "content": {
+    "block": [
+      {
+        "id": 1,
+        "type": "start",
+        "content": { "name": "Start" },
+        "view": { "x": 40, "y": 40 }
+      },
+      {
+        "id": 2,
+        "type": "variable_controller",
+        "content": {
+          "name": "RPM control",
+          "inputValue": 1000,
+          "inputMinimum": 0,
+          "inputMaximum": 8000,
+          "inputAdvancedMode": false,
+          "drives": [
+            { "type": "EXPRESSION", "target": "rpm", "expression": "$input" }
+          ]
+        },
+        "view": { "x": 40, "y": 240 }
+      },
+      {
+        "id": 3,
+        "type": "recv_vehicle_commands",
+        "content": {
+          "name": "Wait for RPM request",
+          "timeoutMs": 0,
+          "match": "exact",
+          "ignoreCase": true,
+          "restartOnUnmatch": true,
+          "interpret_esc": true,
+          "commands": [{ "command": "010C", "enabled": true }]
+        },
+        "view": { "x": 40, "y": 440 }
+      },
+      {
+        "id": 4,
+        "type": "custom_signal",
+        "content": {
+          "name": "RPM response",
+          "timeoutMs": 0,
+          "text": "410C0000",
+          "signalValue": 1000,
+          "signalValueExpression": "$input * 4",
+          "customSignal": {
+            "name": "Engine speed",
+            "unit": "rpm",
+            "min": 0,
+            "max": 8000,
+            "step": 1,
+            "byteOffset": 2,
+            "bitOffset": 0,
+            "bitLength": 16,
+            "byteOrder": "BIG_ENDIAN",
+            "bitOrder": "MSB0",
+            "messageType": "VEHICLE_COMMAND"
+          }
+        },
+        "expressions": {
+          "signal.value": { "expression": "$rpm", "type": "DOUBLE", "fallback": "1000" }
+        },
+        "view": { "x": 40, "y": 640 }
+      }
+    ],
+    "flow": [
+      { "from": 1, "to": 2 },
+      { "from": 2, "to": 3 },
+      { "from": 3, "to": 4 },
+      { "from": 4, "to": 3 }
+    ]
+  }
+}
+~~~
+
+At 1000 rpm the raw value is 4000, producing `410C0FA0`. The two uses of `$input` refer to the controller input and the signal's physical value respectively.
+
 ## 7. Import validation and generation checklist
 
-The importer validates and reconstructs the model before replacing the current script. It checks, among other things:
+The importer reconstructs the model and checks several references. Some checks below are authoring safeguards. Validate them in the generator rather than relying on import to catch every invalid graph or runtime configuration.
 
-- Exact schema and version.
-- Presence of the `content` object.
-- Unique block IDs.
-- Known block type names.
-- Existing container child IDs.
-- No self-containing container and no child with multiple parents.
-- Existing shadow targets.
-- Existing flow source and destination IDs.
-- No flow links to or from shadow blocks.
-- No duplicate flow links.
+The importer validates the document before replacing the current script. It rejects:
+
+- An unsupported schema or version, or a missing `content` object.
+- Missing or non-array `content.block` or `content.flow` fields.
+- Malformed block definitions, missing required block fields, unknown types, or duplicate block IDs.
+- Missing or shadow-to-shadow targets for shadow blocks.
+- Missing container children, self-containment, multiple parents, or indirect containment cycles.
+- Non-shadow children of a `controls` container.
+- Missing flow endpoints, links to or from shadows or `controls` containers, and duplicate links.
+
+The importer does not check that links stay within one scope, that a Start has no incoming links, or that command targets and payloads are valid for their intended routes. Check these rules in the generator.
 
 Before delivering a generated script, an AI agent should also perform these semantic checks:
 
@@ -1577,5 +1685,7 @@ Before delivering a generated script, an AI agent should also perform these sema
 12. Ensure variable names are valid and do not shadow the engine-managed variables.
 13. Give every visible block an explicit, non-overlapping `view` position. Use container-relative coordinates for children.
 14. Preserve source metadata in the root `sources` array.
+15. Check for unintended roots, including disconnected blocks in scopes that already contain a Start. Ensure polling loops wait on a receive and use `timeoutMs: 0` when indefinite waiting is intended.
+16. For dynamic configuration, match each expression's declared type to its key. Initialise variables before use and verify signal values at both ends of the configured range.
 
 If a task depends on an external diagnostic definition, consult its actual vehicle service documentation or another trustworthy source and record it in `sources`. Do not guess ECU addresses, command bytes, response encodings, signal scaling, or signal paths.

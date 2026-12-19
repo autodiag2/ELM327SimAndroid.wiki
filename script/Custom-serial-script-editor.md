@@ -29,8 +29,8 @@ A script can contain several independent paths. A block can have more than one o
 
 The state machine looks for execution roots when the script starts:
 
-- If the scope contains one or more **Start** blocks, those blocks are the entry points.
-- If there is no Start block in that scope, blocks without an incoming link are used as entry points.
+- Every **Start** block is an entry point.
+- Every block without an incoming link from a sibling is also an entry point, even when Start blocks exist. Shadows are excluded.
 
 A container has its own child scope. Add a Start block inside a container when you want an explicit starting point for the flow in that container.
 
@@ -43,7 +43,7 @@ The available block types are grouped below by purpose. Exact block labels can v
 | Block | Purpose | Typical configuration |
 |---|---|---|
 | **Receive** (`recv`) | Waits for raw serial input. | Exact text or regular expression, case sensitivity, timeout and escape interpretation. |
-| **Send** (`send`) | Sends raw serial text or bytes. | Text or hexadecimal ASCII, timeout and escape interpretation. |
+| **Send** (`send`) | Sends raw serial text or bytes. | Text, timeout and escape interpretation. Hex-looking text is sent as ASCII. |
 | **Receive vehicle commands** (`recv_vehicle_commands`) | Matches a diagnostic vehicle request after the emulator's ELM/CAN formatting is normalized. | One or more commands, exact or regex matching, optional route for each command. |
 | **Vehicle command** (`vehicle_command`) | Builds a vehicle/ECU response payload from hexadecimal bytes. | Hex payload, optional timeout and optional signal configuration. |
 | **Custom Signal** (`custom_signal`) | Builds a vehicle-command response and changes a configured bit field according to a signal value. | Base response payload and signal encoding. |
@@ -61,7 +61,6 @@ Use **Receive** and **Send** when you need to emulate the ELM327 serial text exc
 | **Path router** (`path_router`) | Enables or disables selected outgoing paths. |
 | **Join** (`join`) | Synchronizes incoming execution paths. |
 | **AND**, **OR**, **XOR**, **NOT** | Gate blocks for combining or inverting block-state conditions. |
-| **Gate** (`gate`) | Evaluates the configured condition before allowing a path to continue. |
 
 A path router is useful when the script exposes several alternative behaviours. A Join or gate is useful when an operation depends on more than one preceding path. Use the editor's block status and execution log to see whether a path is waiting, running, completed or failed.
 
@@ -81,8 +80,8 @@ An ECU container can hold the blocks that implement one ECU. ECU containers cann
 | **Write variable** (`variable_write`) | Assigns the result of an expression to a named script variable. |
 | **Variable controller** (`variable_controller`) | Exposes an input value and drives one or more variables from a curve, random range, cycle or expression. |
 | **Log** (`log`) | Adds a message to the script execution log. |
-| **Client connected** (`client_connected`) | Starts a path when a diagnostic client connects. |
-| **Client disconnected** (`client_disconnected`) | Starts a path when a diagnostic client disconnects. |
+| **Client connected** (`client_connected`) | Waits for a diagnostic client connection when reached. |
+| **Client disconnected** (`client_disconnected`) | Waits for a diagnostic client disconnection when reached. |
 
 See [Custom signals, variables and expressions](Custom-signals-variables-and-expressions) for the variable and signal configuration details.
 
@@ -99,7 +98,7 @@ The editor's block status is useful during tests. A block marked as failed indic
 
 ## Text, hexadecimal data and escape sequences
 
-Raw **Send** blocks can send ASCII text or hexadecimal ASCII. When escape interpretation is enabled, sequences such as `\r`, `\n` and `\xhh` are interpreted as control characters or bytes. For example:
+Raw **Send** blocks send text as bytes. Hexadecimal-looking text such as `410C` is sent as the characters `4`, `1`, `0`, `C`. When escape interpretation is enabled, sequences such as `\r`, `\n` and `\xhh` are interpreted as control characters or bytes. For example:
 
 ```text
 OK\r\n>

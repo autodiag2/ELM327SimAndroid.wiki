@@ -28,6 +28,7 @@
 - [How it works](How-it-works)
 
 **References**
+- [Custom serial script current reference](CUSTOM-SERIAL-SCRIPT-VCURRENT)
 - [Custom serial script v1](CUSTOM-SERIAL-SCRIPT-V1)
 
 **Bonus**

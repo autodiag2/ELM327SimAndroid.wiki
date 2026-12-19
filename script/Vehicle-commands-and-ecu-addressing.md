@@ -2,7 +2,7 @@ Use vehicle-command blocks when a script implements diagnostic commands handled 
 
 ## Receive vehicle commands or raw Receive?
 
-Use **Receive vehicle commands** for OBD-II, KWP2000, CAN and other vehicle diagnostic payloads. The block reads the current ELM state and normalizes the incoming command before matching it. This includes handling common formatting differences such as spaces, line endings and CAN/ISO-TP framing.
+Use **Receive vehicle commands** for OBD-II, KWP2000, CAN and other vehicle diagnostic payloads. The block reads the current ELM state and normalizes the incoming command before matching it. With CAN auto-format off, it extracts supported ISO-TP single frames. The receive parser does not reassemble multi-frame requests.
 
 Use **Receive** for raw adapter-level exchanges, such as `AT` commands, initialization messages, prompts or other serial text that is not a vehicle diagnostic payload.
 
